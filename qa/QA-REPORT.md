@@ -1,7 +1,8 @@
 # Responsive & Zero-Overflow QA Report
 
 Site: Pasha George / PMC Coaching portfolio (static HTML, CSS, vanilla JS; no build step, no dependencies).
-Assets are on cache version `?v=8`.
+Assets are on cache version `?v=10`.
+Last full re-run: 14 December 2026, after the Book a call form and WhatsApp button were added (see section 7).
 
 ## How it was tested
 
@@ -26,6 +27,7 @@ Assets are on cache version `?v=8`.
     - tap targets under 44×44
     - overlapping controls or text
     - which navigation mode is active
+- **Run it with the tab in front.** Browsers throttle scroll-triggered animations in background tabs, so a hidden tab can wrongly report content as "still hidden".
 - **Not tested** (no physical devices were used):
   - Real iOS Safari or Android Chrome, i.e. no real touch, dynamic toolbar or notch.
   - Firefox and WebKit engines.
@@ -137,6 +139,12 @@ Assets are on cache version `?v=8`.
 
 Every size below returned **zero findings** on every check: overflow, escaping, text overflow, clipped text, still-hidden content, first-screen visibility, broken images, small targets, and overlaps.
 
+The 14 December re-run added these checks at every size, and all passed at all 16:
+- The floating button appears after the hero, sits fully on screen and is at least 44px.
+- The Book a call form opens and fits the screen.
+- The form doesn't scroll sideways, and every field, choice button and button in it is at least 44px.
+- The page behind the form is scroll-locked, and Escape closes the form.
+
 | Group | Sizes | Nav mode |
 |---|---|---|
 | Phones (touch emulated) | 320×568, 360×800, 375×812, 390×844, 393×852*, 414×896, 430×932 | burger |
@@ -170,4 +178,34 @@ At 768 and above, "document width" is 15px under the viewport. That is the class
   - The oversized `STRONGHER` word and the hero photo bleed are decorative.
   - They are clipped inside their own section on purpose; no content is hidden.
   - The audit ignores horizontal clipping only for the journey track, which scrolls by design.
+- **WhatsApp not live yet.** No real number has been added, so the WhatsApp links stay hidden and the Instagram fallback is what's live. Once the number is added:
+  - Opening the WhatsApp app on a real phone has not been tested.
+  - The link-building and number formatting were tested on their own (see section 7).
 - **No production build.** The site is static; "build" means bumping `?v=` on the CSS and JS links after each edit.
+
+## 7. Contact features (added after the responsive pass)
+
+**What was added:**
+- **Book a call form.** It is a native `<dialog>`, which gives modal focus handling and Escape for free.
+  - **Where it opens:** from the nav, the mobile menu, the hero, the StrongHER section (with that goal pre-selected) and the final section.
+  - **Layout:** a full-screen sheet at 600px and under; a 560px panel sliding in from the right on larger screens.
+  - **Without JS:** every trigger is a real link to Instagram.
+- **Floating message button.**
+  - Bottom-right, offset by the safe-area insets.
+  - Appears after the hero; hides over the contact section and footer, which have their own buttons.
+  - Sits below the menu (z-index 40 vs 45). The form opens in the browser's top layer, above everything.
+- **Contact settings:** a `CONTACT` block at the top of [`js/main.js`](../js/main.js) with `whatsapp` (empty for now), an optional `booking` link, and `instagram`.
+
+**Checked by hand:**
+- **Validation:** an empty name or goal shows an inline error, moves focus to the field and opens nothing.
+- **Message:** a filled-in form builds the expected message. Example: name, goal, training level, best times, then the note.
+- **Instagram fallback** (opening the window and the clipboard were stubbed in the test):
+  - The message is copied first, then `ig.me/m/pash_pmc_coaching` opens.
+  - The status line tells the visitor to paste it.
+- **Focus:** on desktop it goes to the name field. Phones get no automatic focus, so the keyboard doesn't pop up unasked. Closing returns focus to the button that opened the form.
+- **Mobile menu:** its Book a call button closes the menu and opens the form. The page stays locked throughout.
+- **WhatsApp link-building**, tested in isolation:
+  - `+44 7…`, `+44 (0)7…`, `07…` and `447…` all produce `https://wa.me/447…`.
+  - This test caught and fixed a bug where `+44 (0)7…` gave `wa.me/4407…`.
+
+**Not tested end to end:** WhatsApp mode itself, because no real number exists yet.
